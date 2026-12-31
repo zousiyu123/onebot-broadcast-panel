@@ -122,4 +122,3 @@ curl -u admin:你的密码 -X POST http://127.0.0.1:8090/api/send \
 
 本项目采用 [Apache License 2.0](LICENSE) 许可。
 
-作者：<your-github-name>
