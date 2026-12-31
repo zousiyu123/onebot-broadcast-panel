@@ -1,0 +1,432 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>群发面板</title>
+<style>
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--txt:#e8ecf3;--dim:#8b95a7;--accent:#6c8cff;--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f0b429}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(15,17,21,.94);backdrop-filter:blur(8px);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1b1f28}
+header h1{margin:0;font-size:17px;font-weight:600}
+.chip{font-size:12px;color:var(--dim);background:#171a21;border:1px solid var(--line);padding:3px 9px;border-radius:20px}
+main{padding:10px 12px calc(80px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.view{display:none;flex-direction:column;gap:12px}
+.view.active{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.rowhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;color:var(--dim)}
+.lnk{background:none;border:0;color:var(--accent);font-size:13px;padding:0}
+textarea,input[type=text],input[type=search],input[type=number]{background:#0d0f14;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:8px 10px;font-size:14px;outline:none;width:100%}
+textarea{min-height:110px;resize:vertical;font-size:15px}
+input:focus,textarea:focus{border-color:#4a5a8f}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--dim);font-size:13px}
+.row input[type=number]{width:72px;text-align:center}
+button{cursor:pointer;font-family:inherit}
+.primary{border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;padding:10px 14px}
+.primary.big{width:100%;padding:13px;font-size:16px;margin-top:12px}
+.primary.sm{padding:8px 14px;font-size:14px}
+.primary:disabled{opacity:.45}
+.mini{padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:#1d2230;color:var(--txt);font-size:13px;white-space:nowrap}
+.ghost{background:transparent;color:var(--dim)}
+.seg{display:flex;gap:8px;margin-bottom:8px}
+.seg button{flex:1;padding:8px 0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--dim);font-size:14px}
+.seg button.on{background:#20263a;color:#fff;border-color:#3a4566}
+.toolbar{display:flex;gap:8px}
+.list{max-height:46vh;overflow:auto;border-top:1px solid var(--line);margin-top:8px}
+.item{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid #1f2430}
+.item input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.item .sub{color:var(--dim);font-size:12px;flex:none}
+.dim{color:var(--dim);font-size:13px}
+.dim.small{font-size:12px}
+.progress{height:6px;border-radius:3px;background:#10131a;margin-top:8px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.log{margin-top:8px;max-height:200px;overflow:auto;font-size:12px;color:var(--dim);font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.log .ok{color:var(--ok)} .log .bad{color:var(--bad)} .log .sk{color:var(--warn)}
+#tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:#12151b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+#tabbar button{flex:1;border:0;background:none;color:var(--dim);font-size:12px;padding:7px 0 9px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabbar button.on{color:var(--accent)}
+#tabbar .ic{font-size:17px;line-height:1.1}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#2a3145;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:86vw;text-align:center}
+#toast.show{opacity:1}
+.hitem{padding:10px 4px;border-bottom:1px solid #1f2430}
+.hitem .t{display:flex;justify-content:space-between;font-size:13px;gap:8px}
+.badge{font-size:11px;padding:1px 7px;border-radius:10px;background:#1d2230;color:var(--dim);white-space:nowrap}
+.badge.ok{color:var(--ok)} .badge.running{color:var(--accent)} .badge.bad{color:var(--bad)} .badge.stopped{color:var(--warn)}
+.hitem .c{color:var(--txt);font-size:13px;margin-top:4px;white-space:pre-wrap;word-break:break-all;max-height:42px;overflow:hidden}
+.hitem .m{color:var(--dim);font-size:12px;margin-top:3px}
+.hitems{margin-top:6px;border-left:2px solid #2a3345;padding-left:8px;font-size:12px;color:var(--dim);max-height:200px;overflow:auto;display:none}
+.hitems div{padding:1px 0}
+.hitems .ok{color:var(--ok)} .hitems .bad{color:var(--bad)} .hitems .sk{color:var(--warn)}
+.tpl{padding:10px 2px;border-bottom:1px solid #1f2430}
+.tpl .tt{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:8px}
+.tpl .tc{color:var(--dim);font-size:13px;white-space:pre-wrap;word-break:break-all;max-height:54px;overflow:hidden;margin:4px 0}
+.tpl .ops{display:flex;gap:8px}
+label.lbl{display:block;font-size:12px;color:var(--dim);margin:8px 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>群发面板</h1>
+  <span class="chip" id="hdrStat">群 - · 好友 -</span>
+</header>
+
+<main>
+  <!-- ===== 发送 ===== -->
+  <section id="v-compose" class="view active">
+    <div class="card">
+      <div class="rowhead"><span>消息内容</span><button class="lnk" id="fromTpl">用模板 →</button></div>
+      <textarea id="content" placeholder="输入要群发的文字…"></textarea>
+    </div>
+    <div class="card">
+      <div class="rowhead"><span>发送目标</span><button class="lnk" id="toTargets">去选择 →</button></div>
+      <div id="selSummary" class="dim">还没有选目标</div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-top:0">
+        <span>每条间隔</span>
+        <input id="delay" type="number" min="0" step="0.5" value="1">
+        <span class="dim">秒（0 = 不限速）</span>
+      </div>
+      <button id="sendBtn" class="primary big">开始群发</button>
+    </div>
+    <div class="card" id="taskCard" style="display:none">
+      <div class="rowhead"><span id="taskTitle">任务</span><button class="lnk" id="stopBtn" style="color:var(--bad)">停止</button></div>
+      <div class="progress"><i id="bar"></i></div>
+      <div id="taskLog" class="log"></div>
+    </div>
+  </section>
+
+  <!-- ===== 目标 ===== -->
+  <section id="v-targets" class="view">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button id="syncBtn" class="primary sm">从 OneBot 同步名单</button>
+        <span id="syncInfo" class="dim small"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="seg" id="kindSeg">
+        <button data-kind="group" class="on">群聊 <b id="cg">0</b></button>
+        <button data-kind="friend">好友 <b id="cf">0</b></button>
+      </div>
+      <div class="toolbar">
+        <input id="tq" type="search" placeholder="搜索名称 / 号码…">
+        <button id="tAll" class="mini">全选</button>
+        <button id="tNone" class="mini ghost">清空</button>
+      </div>
+      <div id="tlist" class="list"></div>
+      <div class="dim" style="margin-top:8px">已选 <b id="selCount" style="color:var(--accent)">0</b> 个目标（群聊 + 好友）</div>
+    </div>
+  </section>
+
+  <!-- ===== 模板 ===== -->
+  <section id="v-templates" class="view">
+    <div class="card">
+      <div class="rowhead"><span id="tplEditTitle">新建模板</span><button class="lnk" id="tplNew">＋ 换成新建</button></div>
+      <input id="tplTitle" type="text" placeholder="模板名称（可空）" style="margin-bottom:8px">
+      <textarea id="tplContent" placeholder="模板内容"></textarea>
+      <div class="row" style="justify-content:flex-start">
+        <button id="tplSave" class="primary sm">保存模板</button>
+        <button id="tplUse" class="mini">填入发送框</button>
+      </div>
+    </div>
+    <div class="card" id="tplList"></div>
+  </section>
+
+  <!-- ===== 记录 ===== -->
+  <section id="v-history" class="view">
+    <div style="display:flex;gap:8px">
+      <button id="histRefresh" class="mini">刷新</button>
+      <button id="histClear" class="mini ghost">清空已完成</button>
+    </div>
+    <div class="card" id="histList"></div>
+  </section>
+
+  <!-- ===== 设置 ===== -->
+  <section id="v-settings" class="view">
+    <div class="card">
+      <label class="lbl">OneBot HTTP 地址</label>
+      <input id="obUrl" type="text" placeholder="http://127.0.0.1:3000">
+      <label class="lbl">Access Token（没有就留空）</label>
+      <input id="obToken" type="text" placeholder="OneBot 配置里的 accessToken">
+      <div class="row" style="justify-content:flex-start">
+        <button id="saveSet" class="primary sm">保存</button>
+        <button id="testSet" class="mini">测试连接</button>
+      </div>
+      <div id="setMsg" class="dim small" style="margin-top:8px"></div>
+    </div>
+    <p class="dim small" style="margin:0 4px">任何 OneBot v11 实现都行（SnowLuma、NapCat 等）。填好保存 → 点「测试连接」→ 去「目标」点同步名单。</p>
+    <p id="about" class="dim small" style="margin:6px 4px"></p>
+  </section>
+</main>
+
+<nav id="tabbar">
+  <button data-view="compose" class="on"><span class="ic">✉</span>发送</button>
+  <button data-view="targets"><span class="ic">☰</span>目标</button>
+  <button data-view="templates"><span class="ic">▤</span>模板</button>
+  <button data-view="history"><span class="ic">◷</span>记录</button>
+  <button data-view="settings"><span class="ic">⚙</span>设置</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const S = {groups: [], friends: [], sel: new Map(), kind: 'group', taskId: null, timer: null,
+           templates: [], editTpl: null, selRestored: false};
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200); }
+function fmtTime(ts){ return ts ? new Date(ts * 1000).toLocaleString('zh-CN', {hour12: false}) : ''; }
+
+async function api(path, body){
+  const opt = {method: body === undefined ? 'GET' : 'POST', headers: {}};
+  if (body !== undefined){ opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  const r = await fetch('/api/' + path, opt);
+  if (r.status === 401) throw new Error('认证失败，请刷新页面重新登录');
+  return await r.json();
+}
+
+function go(v){
+  $$('.view').forEach(x => x.classList.toggle('active', x.id === 'v-' + v));
+  $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if (v === 'templates') loadTemplates();
+  if (v === 'history') loadHistory();
+  if (v === 'settings') loadSettings();
+}
+$$('#tabbar button').forEach(b => b.onclick = () => go(b.dataset.view));
+
+/* ---------------- 目标 ---------------- */
+function saveSel(){ try { localStorage.setItem('groupanel_sel', JSON.stringify([...S.sel.keys()])); } catch(e){} }
+function findContact(k){ return S.groups.find(x => x.id === k) || S.friends.find(x => x.id === k); }
+
+function updateSelUI(){
+  const n = S.sel.size;
+  $('#selCount').textContent = n;
+  if (!n) { $('#selSummary').textContent = '还没有选目标'; return; }
+  let g = 0, f = 0;
+  S.sel.forEach(v => { if (v.kind === 'group') g++; else f++; });
+  $('#selSummary').textContent = `已选 ${n} 个：${g} 个群 + ${f} 个好友`;
+}
+
+function renderTargetList(){
+  const q = $('#tq').value.trim().toLowerCase();
+  const src = S.kind === 'group' ? S.groups : S.friends;
+  const items = src.filter(x => !q || x.name.toLowerCase().includes(q) || String(x.target_id).includes(q));
+  $('#tlist').innerHTML = items.map(x =>
+    `<label class="item"><input type="checkbox" data-k="${x.id}" ${S.sel.has(x.id) ? 'checked' : ''}>` +
+    `<span class="nm">${esc(x.name)}</span><span class="sub">${esc(x.sub || '')}</span></label>`
+  ).join('') || '<div class="dim" style="padding:14px">暂无数据 —— 点上面「从 OneBot 同步名单」</div>';
+  $('#cg').textContent = S.groups.length;
+  $('#cf').textContent = S.friends.length;
+}
+
+$('#tlist').addEventListener('change', e => {
+  const cb = e.target;
+  if (!cb.matches('input[type=checkbox]')) return;
+  const k = cb.dataset.k;
+  if (cb.checked){ const it = findContact(k); if (it) S.sel.set(k, it); }
+  else S.sel.delete(k);
+  saveSel(); updateSelUI();
+});
+
+$('#tAll').onclick = () => {
+  const q = $('#tq').value.trim().toLowerCase();
+  const src = S.kind === 'group' ? S.groups : S.friends;
+  src.forEach(x => { if (!q || x.name.toLowerCase().includes(q) || String(x.target_id).includes(q)) S.sel.set(x.id, x); });
+  saveSel(); updateSelUI(); renderTargetList();
+};
+$('#tNone').onclick = () => { S.sel.clear(); saveSel(); updateSelUI(); renderTargetList(); };
+$('#tq').oninput = renderTargetList;
+$$('#kindSeg button').forEach(b => b.onclick = () => {
+  S.kind = b.dataset.kind;
+  $$('#kindSeg button').forEach(x => x.classList.toggle('on', x === b));
+  renderTargetList();
+});
+
+async function loadTargets(){
+  const r = await api('targets');
+  S.groups = r.groups || []; S.friends = r.friends || [];
+  if (!S.selRestored){
+    S.selRestored = true;
+    try {
+      const ks = JSON.parse(localStorage.getItem('groupanel_sel') || '[]');
+      const idx = new Map([...S.groups, ...S.friends].map(x => [x.id, x]));
+      ks.forEach(k => { if (idx.has(k)) S.sel.set(k, idx.get(k)); });
+    } catch(e){}
+  }
+  const all = new Set([...S.groups, ...S.friends].map(x => x.id));
+  for (const k of Array.from(S.sel.keys())) if (!all.has(k)) S.sel.delete(k);
+  saveSel(); updateSelUI(); renderTargetList();
+  $('#hdrStat').textContent = `群 ${S.groups.length} · 好友 ${S.friends.length}`;
+  $('#syncInfo').textContent = r.last_sync ? ('上次同步 ' + fmtTime(r.last_sync)) : '还没同步过';
+}
+
+$('#syncBtn').onclick = async () => {
+  const btn = $('#syncBtn'); btn.disabled = true; $('#syncInfo').textContent = '同步中…';
+  try {
+    const r = await api('sync', {});
+    if (!r.ok){ $('#syncInfo').textContent = r.error || '同步失败'; toast(r.error || '同步失败'); }
+    else { toast(`已同步 ${r.groups} 个群 / ${r.friends} 个好友`); await loadTargets(); }
+  } catch (e){ $('#syncInfo').textContent = e.message; }
+  btn.disabled = false;
+};
+
+/* ---------------- 发送 ---------------- */
+$('#toTargets').onclick = () => go('targets');
+$('#fromTpl').onclick = () => go('templates');
+
+function attachTask(id){
+  S.taskId = id;
+  $('#taskCard').style.display = 'block';
+  if (S.timer) clearInterval(S.timer);
+  pollTask();
+  S.timer = setInterval(pollTask, 1000);
+}
+
+async function pollTask(){
+  if (!S.taskId) return;
+  let r;
+  try { r = await api('tasks/' + S.taskId); } catch (e) { return; }
+  if (!r.ok) return;
+  renderTask(r.task, r.items || []);
+  if (r.task.status !== 'running' && r.task.status !== 'pending'){
+    clearInterval(S.timer); S.timer = null;
+    loadHistory();
+  }
+}
+
+function renderTask(t, items){
+  const stName = {pending: '排队中', running: '发送中', done: '已完成', stopped: '已停止'}[t.status] || t.status;
+  $('#taskTitle').textContent = `任务 #${t.id} · ${stName} · ${t.done}/${t.total}（成功 ${t.ok} / 失败 ${t.fail}）`;
+  $('#bar').style.width = t.total ? (t.done / t.total * 100) + '%' : '0';
+  $('#stopBtn').style.display = (t.status === 'running' || t.status === 'pending') ? '' : 'none';
+  $('#taskLog').innerHTML = items.map(it => {
+    const ic = it.status === 'ok' ? '✓' : it.status === 'fail' ? '✗' : it.status === 'skipped' ? '–' : '·';
+    const cl = it.status === 'ok' ? 'ok' : it.status === 'fail' ? 'bad' : it.status === 'skipped' ? 'sk' : '';
+    return `<div class="${cl}">${ic} ${it.kind === 'group' ? '群' : '好友'} ${esc(it.name)} (${it.target_id}) ${it.message ? esc(it.message) : ''}</div>`;
+  }).join('');
+  const log = $('#taskLog'); log.scrollTop = log.scrollHeight;
+}
+
+$('#sendBtn').onclick = async () => {
+  const content = $('#content').value;
+  if (!content.trim()) return toast('先写消息内容');
+  if (!S.sel.size) return toast('先去「目标」里选要发给谁');
+  const delay = Math.max(0, Number($('#delay').value) || 0);
+  if (!confirm(`确认群发到 ${S.sel.size} 个目标？\n每条间隔 ${delay} 秒`)) return;
+  const r = await api('send', {content, delay, targets: [...S.sel.keys()]});
+  if (!r.ok) return toast(r.error || '创建任务失败');
+  toast('任务已创建 #' + r.task_id);
+  attachTask(r.task_id);
+};
+$('#stopBtn').onclick = async () => {
+  if (!S.taskId) return;
+  await api(`tasks/${S.taskId}/stop`, {});
+  pollTask();
+};
+
+/* ---------------- 模板 ---------------- */
+async function loadTemplates(){
+  const r = await api('templates');
+  S.templates = r.templates || [];
+  $('#tplList').innerHTML = S.templates.map(t => `
+    <div class="tpl" data-id="${t.id}">
+      <div class="tt"><b>${esc(t.title || '（无标题）')}</b><span class="dim small">${fmtTime(t.updated_at)}</span></div>
+      <div class="tc">${esc(t.content)}</div>
+      <div class="ops">
+        <button class="mini" data-act="use">填入发送</button>
+        <button class="mini" data-act="edit">编辑</button>
+        <button class="mini ghost" data-act="del">删除</button>
+      </div>
+    </div>`).join('') || '<div class="dim" style="padding:8px 2px">还没有模板</div>';
+}
+
+$('#tplList').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const id = Number(btn.closest('[data-id]').dataset.id);
+  const t = S.templates.find(x => x.id === id); if (!t) return;
+  const act = btn.dataset.act;
+  if (act === 'use'){ $('#content').value = t.content; go('compose'); toast('已填入发送框'); }
+  if (act === 'edit'){ S.editTpl = id; $('#tplTitle').value = t.title; $('#tplContent').value = t.content;
+    $('#tplEditTitle').textContent = '编辑模板 #' + id; window.scrollTo(0, 0); }
+  if (act === 'del'){ if (confirm('删除这个模板？')){ await api('templates/delete', {id}); loadTemplates(); } }
+});
+
+$('#tplSave').onclick = async () => {
+  const content = $('#tplContent').value;
+  if (!content.trim()) return toast('模板内容不能为空');
+  const r = await api('templates/save', {id: S.editTpl, title: $('#tplTitle').value, content});
+  if (r.ok){ toast('已保存'); S.editTpl = null; $('#tplEditTitle').textContent = '新建模板';
+    $('#tplTitle').value = ''; $('#tplContent').value = ''; loadTemplates(); }
+  else toast(r.error || '保存失败');
+};
+$('#tplNew').onclick = () => { S.editTpl = null; $('#tplEditTitle').textContent = '新建模板'; $('#tplTitle').value = ''; $('#tplContent').value = ''; };
+$('#tplUse').onclick = () => { const c = $('#tplContent').value; if (!c.trim()) return toast('没有内容'); $('#content').value = c; go('compose'); toast('已填入发送框'); };
+
+/* ---------------- 记录 ---------------- */
+async function loadHistory(){
+  const r = await api('tasks?limit=50');
+  const tasks = r.tasks || [];
+  $('#histList').innerHTML = tasks.map(t => {
+    const st = {done: '已完成', stopped: '已停止', running: '发送中', pending: '排队中'}[t.status] || t.status;
+    const cl = t.status === 'done' ? 'ok' : (t.status === 'running' || t.status === 'pending') ? 'running' : t.status === 'stopped' ? 'stopped' : 'bad';
+    return `<div class="hitem" data-id="${t.id}">
+      <div class="t"><span>#${t.id} · ${fmtTime(t.created_at)}</span><span class="badge ${cl}">${st}</span></div>
+      <div class="c">${esc(t.content)}</div>
+      <div class="m">成功 ${t.ok} / 失败 ${t.fail} / 共 ${t.total} · 间隔 ${t.delay}s</div>
+      <div class="hitems"></div>
+    </div>`;
+  }).join('') || '<div class="dim" style="padding:8px 2px">还没有发送记录</div>';
+}
+$('#histList').addEventListener('click', async e => {
+  const it = e.target.closest('.hitem'); if (!it) return;
+  const box = it.querySelector('.hitems');
+  if (box.style.display === 'block'){ box.style.display = 'none'; return; }
+  const r = await api('tasks/' + it.dataset.id);
+  if (!r.ok) return;
+  box.innerHTML = (r.items || []).map(x => {
+    const cl = x.status === 'ok' ? 'ok' : x.status === 'fail' ? 'bad' : 'sk';
+    return `<div class="${cl}">${x.status === 'ok' ? '✓' : x.status === 'fail' ? '✗' : '–'} ${x.kind === 'group' ? '群' : '好友'} ${esc(x.name)} (${x.target_id}) ${esc(x.message || '')}</div>`;
+  }).join('');
+  box.style.display = 'block';
+});
+$('#histRefresh').onclick = loadHistory;
+$('#histClear').onclick = async () => {
+  if (!confirm('清空已完成/已停止的记录？')) return;
+  await api('history/clear', {}); loadHistory();
+};
+
+/* ---------------- 设置 ---------------- */
+async function loadSettings(){
+  const s = await api('settings');
+  $('#obUrl').value = s.onebot_url || '';
+  $('#obToken').value = s.onebot_token || '';
+}
+$('#saveSet').onclick = async () => {
+  const r = await api('settings', {onebot_url: $('#obUrl').value.trim(), onebot_token: $('#obToken').value.trim()});
+  $('#setMsg').textContent = r.ok ? '已保存' : (r.error || '保存失败');
+  toast(r.ok ? '已保存' : '保存失败');
+};
+$('#testSet').onclick = async () => {
+  $('#setMsg').textContent = '测试中…';
+  const r = await api('settings/test', {onebot_url: $('#obUrl').value.trim(), onebot_token: $('#obToken').value.trim()});
+  $('#setMsg').textContent = r.ok ? `连接成功：${r.nickname} (${r.user_id})` : (r.error || '连接失败');
+};
+
+/* ---------------- 启动 ---------------- */
+(async function boot(){
+  try {
+    const o = await api('overview');
+    $('#hdrStat').textContent = `群 ${o.groups} · 好友 ${o.friends}`;
+    $('#about').textContent = `群发面板 v${o.version || ''} · ${o.arch || ''}`;
+    if (o.running_task) attachTask(o.running_task);
+    await loadTargets();
+  } catch (e) { toast(e.message); }
+})();
+</script>
+</body>
+</html>

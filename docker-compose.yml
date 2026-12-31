@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: CC-BY-4.0
+services:
+  panel:
+    build: .
+    image: snowluma-panel:2.1
+    container_name: snowluma-panel
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./data:/data
+    environment:
+      PANEL_USER: "${PANEL_USER:-admin}"
+      PANEL_PASS: "${PANEL_PASS:-admin}"
+    restart: unless-stopped
