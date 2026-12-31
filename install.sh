@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 # 群发面板 v2.1 一键安装脚本（不依赖 Docker）
 # 适用：Debian / Ubuntu / Armbian，x86_64 / arm64 / armv7(armhf) 通用，只需要 python3 >= 3.8
 #

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 # 群发面板 v2.1 —— 多架构镜像（amd64 / arm64 / armv7）
 #
 # 在 armv7 设备（如玩客云）上直接构建：

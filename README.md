@@ -120,6 +120,6 @@ curl -u admin:你的密码 -X POST http://127.0.0.1:8090/api/send \
 
 ## 许可
 
-本项目采用 [CC BY 4.0](LICENSE) 许可：可以自由复制、修改、商用、再分发，只要保留署名。
+本项目采用 [Apache License 2.0](LICENSE) 许可。
 
 作者：<your-github-name>

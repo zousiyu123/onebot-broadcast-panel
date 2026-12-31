@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-License-Identifier: Apache-2.0
 """群发面板 v2.1 —— 独立后台：SQLite 存储 + OneBot v11 HTTP 适配 + 发送任务队列
 
 数据：<脚本目录>/panel.db，可用环境变量 PANEL_DB 指定
